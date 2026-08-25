@@ -35,7 +35,8 @@ const REDACTED = "REDACTED";
 
 /**
  * Returns a log-safe representation of a URL string.
- * On parse failure, returns a generic placeholder (never the raw input).
+ * On parse failure or non-http(s) schemes, returns a generic placeholder
+ * (never the raw input — scripts/data URLs must not be logged).
  */
 export function redactUrlForLogging(raw: string): string {
   if (!raw || typeof raw !== "string") {
@@ -44,6 +45,10 @@ export function redactUrlForLogging(raw: string): string {
 
   try {
     const url = new URL(raw.trim());
+
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return `[unsupported-scheme:${url.protocol}]`;
+    }
 
     if (url.username || url.password) {
       url.username = url.username ? REDACTED : "";
@@ -65,10 +70,11 @@ export function redactUrlForLogging(raw: string): string {
           next.set(key, REDACTED);
         } else {
           // Still avoid logging full query values — keep key presence only.
-          next.set(key, value.length > 0 ? "[omitted]" : "");
+          next.set(key, value.length > 0 ? "omitted" : "");
         }
       }
-      url.search = next.toString() ? `?${next.toString()}` : "";
+      const serialized = next.toString();
+      url.search = serialized ? `?${serialized}` : "";
     }
 
     return url.toString();

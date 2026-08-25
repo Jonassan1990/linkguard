@@ -203,4 +203,13 @@ describe("url redaction", () => {
   it("does not echo unparseable raw input", () => {
     expect(redactUrlForLogging("not a url !!!")).toBe("[unparseable-url]");
   });
+
+  it("does not log javascript: or data: payloads", () => {
+    expect(redactUrlForLogging("javascript:alert(1)")).toBe(
+      "[unsupported-scheme:javascript:]",
+    );
+    expect(redactUrlForLogging("data:text/html,secret")).toBe(
+      "[unsupported-scheme:data:]",
+    );
+  });
 });
