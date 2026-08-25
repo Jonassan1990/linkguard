@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  --background: #eef2f6;
+  --foreground: #0f172a;
+  --ink: #0b1220;
+  --accent: #0e7490;
+  --accent-soft: #ecfeff;
+  --panel: rgba(255, 255, 255, 0.72);
+  --grid-line: rgba(15, 23, 42, 0.06);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
+}
+
+@keyframes result-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes brand-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.35em;
+  }
+  to {
+    opacity: 1;
+    letter-spacing: 0.08em;
+  }
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateX(120%);
+    opacity: 0;
+  }
+}
+
+.animate-result-in {
+  animation: result-in 0.55s ease-out both;
+}
+
+.animate-brand-in {
+  animation: brand-in 0.9s ease-out both;
+}
+
+.scan-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(14, 116, 144, 0.12) 50%,
+    transparent 65%
+  );
+  animation: sweep 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-body), ui-sans-serif, sans-serif;
+}
+
+.font-display {
+  font-family: var(--font-display), ui-sans-serif, sans-serif;
+}
+
+.bg-atmosphere {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 90% 60% at 10% -10%, #cffafe 0%, transparent 55%),
+    radial-gradient(ellipse 70% 50% at 100% 0%, #dbeafe 0%, transparent 50%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    48px 48px,
+    48px 48px;
+}
