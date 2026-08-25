@@ -36,6 +36,11 @@ export interface ScannerRegistry {
 }
 
 export function createPhase1Registry(): ScannerRegistry {
+  return createStaticAnalysisRegistry();
+}
+
+/** Static URL analysis only (Phase 1). Threat intelligence runs separately. */
+export function createStaticAnalysisRegistry(): ScannerRegistry {
   return {
     local: [staticUrlScanner],
     remote: [],

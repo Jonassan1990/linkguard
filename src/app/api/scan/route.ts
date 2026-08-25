@@ -1,15 +1,16 @@
 /**
- * POST /api/scan — Phase 1 static URL analysis.
+ * POST /api/scan — static URL analysis + threat intelligence (Phase 2A).
  *
  * SECURITY BOUNDARY:
  * This route never fetches, opens, or resolves the submitted URL for retrieval.
- * Analysis is string-level only. Future remote scanning must go through a
- * dedicated protected service — never fetch(userProvidedUrl) here.
+ * Static analysis is string-level only. Threat intelligence queries official
+ * provider APIs (VirusTotal) — never fetch(userProvidedUrl).
  */
 
 import { checkRateLimit } from "@/config/security";
+import { lookupThreatIntelligence } from "@/lib/threat-intelligence";
 import { evaluateRisk } from "@/lib/security/risk-engine";
-import { createPhase1Registry } from "@/lib/security/scanner-registry";
+import { createStaticAnalysisRegistry } from "@/lib/security/scanner-registry";
 import type { ScanApiErrorBody, ScanApiSuccessBody } from "@/lib/security/types";
 import { redactUrlForLogging } from "@/lib/security/url-redaction";
 import { validateUrl } from "@/lib/security/url-validator";
@@ -38,8 +39,6 @@ export async function POST(request: Request): Promise<Response> {
       return errorResponse(lengthError.status, lengthError.code, lengthError.message);
     }
 
-    // Rate-limit hook (Phase 1 always allows). Use a coarse key only —
-    // do not log full IPs alongside URLs.
     const forwarded = request.headers.get("x-forwarded-for");
     const clientKey = forwarded?.split(",")[0]?.trim() || "anonymous";
     const rate = await checkRateLimit({
@@ -68,7 +67,6 @@ export async function POST(request: Request): Promise<Response> {
 
     const validation = validateUrl(parsed.url);
     if (!validation.ok) {
-      // Safe to log redacted form only — never query params / secrets.
       console.info(
         JSON.stringify({
           event: "scan_validation_failed",
@@ -79,18 +77,22 @@ export async function POST(request: Request): Promise<Response> {
       return errorResponse(400, validation.code, validation.message);
     }
 
-    const registry = createPhase1Registry();
-    const checkBatches = await Promise.all(
-      registry.local.map((scanner) =>
-        Promise.resolve(scanner.analyze(validation.normalized)),
+    const registry = createStaticAnalysisRegistry();
+    const [checkBatches, threatIntelligence] = await Promise.all([
+      Promise.all(
+        registry.local.map((scanner) =>
+          Promise.resolve(scanner.analyze(validation.normalized)),
+        ),
       ),
-    );
+      lookupThreatIntelligence(validation.normalized.href),
+    ]);
     const checks = checkBatches.flat();
 
     const result: ScanApiSuccessBody = evaluateRisk(
       validation.normalized.href,
       validation.normalized.hostname,
       checks,
+      threatIntelligence,
     );
 
     console.info(
@@ -98,14 +100,16 @@ export async function POST(request: Request): Promise<Response> {
         event: "scan_completed",
         classification: result.classification,
         score: result.score,
-        // Hostname only — never full URL with query string in logs.
         hostname: result.hostname,
+        threatIntelligenceStatus: result.threatIntelligence.map((entry) => ({
+          provider: entry.provider,
+          status: entry.status,
+        })),
       }),
     );
 
     return Response.json(result, { status: 200 });
   } catch {
-    // Never expose stack traces or internal exception messages.
     return errorResponse(
       500,
       "internal_error",
