@@ -70,12 +70,17 @@ export interface UrlScanner {
   analyze(url: NormalizedUrlParts): Promise<SecurityCheckResult[]> | SecurityCheckResult[];
 }
 
+import type { ThreatIntelligenceResult } from "@/lib/threat-intelligence/types";
+
 export interface ScanAnalysisResult {
   normalizedUrl: string;
   hostname: string;
   score: number;
   classification: RiskClassification;
+  /** Phase 1 static URL analysis checks only. */
   checks: SecurityCheckResult[];
+  /** Phase 2A+ threat-intelligence provider results. */
+  threatIntelligence: ThreatIntelligenceResult[];
   recommendation: string;
 }
 

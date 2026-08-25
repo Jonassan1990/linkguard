@@ -2,6 +2,7 @@
 
 import { RiskScore } from "@/components/scanner/RiskScore";
 import { SecurityCheck } from "@/components/scanner/SecurityCheck";
+import { ThreatIntelligenceSection } from "@/components/scanner/ThreatIntelligence";
 import type { ScanAnalysisResult } from "@/lib/security/types";
 
 interface ScanResultProps {
@@ -37,7 +38,7 @@ export function ScanResult({ result }: ScanResultProps) {
 
       <div>
         <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">
-          Checks
+          Static Analysis
         </h2>
         <ul className="mt-3 space-y-2">
           {result.checks.map((check) => (
@@ -51,6 +52,8 @@ export function ScanResult({ result }: ScanResultProps) {
           ))}
         </ul>
       </div>
+
+      <ThreatIntelligenceSection results={result.threatIntelligence} />
 
       <div className="border-l-2 border-cyan-700/60 pl-4">
         <h2 className="font-mono text-xs uppercase tracking-[0.2em] text-slate-500">

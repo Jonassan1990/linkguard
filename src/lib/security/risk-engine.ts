@@ -1,11 +1,18 @@
 /**
  * Centralized deterministic risk engine.
  *
- * All score aggregation and classification lives here so scanners
- * never scatter scoring rules across the codebase.
+ * Static URL heuristics and threat-intelligence evidence are scored
+ * separately, then combined here as the single scoring authority.
  */
 
 import { RISK_BANDS } from "@/config/security";
+import {
+  computeThreatIntelligenceScore,
+  hasMaliciousThreatIntelligence,
+  hasSuspiciousThreatIntelligence,
+  isThreatIntelligenceUnavailable,
+} from "@/lib/threat-intelligence/threat-intelligence-scoring";
+import type { ThreatIntelligenceResult } from "@/lib/threat-intelligence/types";
 import type {
   RiskClassification,
   ScanAnalysisResult,
@@ -25,21 +32,41 @@ export function classifyScore(score: number): RiskClassification {
   return RISK_BANDS.high.label;
 }
 
-export function aggregateScore(checks: SecurityCheckResult[]): number {
+export function aggregateStaticScore(checks: SecurityCheckResult[]): number {
   const total = checks.reduce((sum, check) => sum + check.scoreImpact, 0);
   return clampScore(total);
+}
+
+/** @deprecated Use aggregateStaticScore — kept for existing tests. */
+export function aggregateScore(checks: SecurityCheckResult[]): number {
+  return aggregateStaticScore(checks);
 }
 
 export function buildRecommendation(
   classification: RiskClassification,
   checks: SecurityCheckResult[],
+  threatIntelligence: ThreatIntelligenceResult[] = [],
 ): string {
   const dangers = checks.filter((c) => c.status === "danger");
   const warns = checks.filter((c) => c.status === "warn");
+  const maliciousTi = hasMaliciousThreatIntelligence(threatIntelligence);
+  const suspiciousTi = hasSuspiciousThreatIntelligence(threatIntelligence);
+  const tiUnavailable = isThreatIntelligenceUnavailable(threatIntelligence);
+
+  if (maliciousTi) {
+    return "Multiple security vendors reported this URL as malicious in threat-intelligence databases. Do not open this link.";
+  }
+
+  if (suspiciousTi) {
+    return "Threat-intelligence providers flagged suspicious detections for this URL. Treat it as potentially unsafe even if static URL checks look benign.";
+  }
 
   switch (classification) {
     case "low-risk":
-      return "No obvious URL-level threats were detected. This is not a guarantee the destination is safe — LinkGuard only inspected the URL string.";
+      if (tiUnavailable) {
+        return "No obvious URL-level threats were detected in static analysis. Threat intelligence could not be verified — this is not proof the destination is safe.";
+      }
+      return "No obvious URL-level threats were detected in static analysis. This is not a guarantee the destination is safe — LinkGuard only inspected the URL string and any available threat-intelligence reports.";
     case "caution":
       return warns.length > 0
         ? "Some caution indicators were found at the URL level. Verify the destination carefully before opening the link."
@@ -49,7 +76,7 @@ export function buildRecommendation(
     case "high-risk":
       return dangers.length > 0
         ? "High-risk URL patterns were detected. Do not open this link. Treat it as potentially malicious or deceptive until proven otherwise through other means."
-        : "The URL scored in the high-risk range based on static indicators. Do not open it without strong independent verification.";
+        : "The URL scored in the high-risk range based on static and threat-intelligence indicators. Do not open it without strong independent verification.";
     default: {
       const _exhaustive: never = classification;
       return _exhaustive;
@@ -58,16 +85,24 @@ export function buildRecommendation(
 }
 
 /**
- * Produce the final scan analysis payload from check results.
+ * Produce the final scan analysis payload from static checks and
+ * optional threat-intelligence evidence.
  */
 export function evaluateRisk(
   normalizedUrl: string,
   hostname: string,
   checks: SecurityCheckResult[],
+  threatIntelligence: ThreatIntelligenceResult[] = [],
 ): ScanAnalysisResult {
-  const score = aggregateScore(checks);
+  const staticScore = aggregateStaticScore(checks);
+  const threatScore = computeThreatIntelligenceScore(threatIntelligence);
+  const score = clampScore(staticScore + threatScore);
   const classification = classifyScore(score);
-  const recommendation = buildRecommendation(classification, checks);
+  const recommendation = buildRecommendation(
+    classification,
+    checks,
+    threatIntelligence,
+  );
 
   return {
     normalizedUrl,
@@ -75,6 +110,7 @@ export function evaluateRisk(
     score,
     classification,
     checks,
+    threatIntelligence,
     recommendation,
   };
 }

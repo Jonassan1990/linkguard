@@ -19,6 +19,8 @@ export function UrlScanner() {
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (loading) return;
+
     setError(null);
     setResult(null);
     setLoading(true);

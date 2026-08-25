@@ -1,5 +1,5 @@
 /**
- * LinkGuard security configuration (Phase 1).
+ * LinkGuard security configuration.
  *
  * SECURITY BOUNDARY:
  * Phase 1 performs static analysis of the URL string only.
@@ -100,6 +100,11 @@ export const THRESHOLDS = {
   /** Absolute count of %XX sequences that alone is suspicious. */
   excessiveEncodingCount: 8,
 } as const;
+
+/** Default timeout for VirusTotal API lookups (milliseconds). */
+export const VIRUSTOTAL_TIMEOUT_MS = Number(
+  process.env.VIRUSTOTAL_TIMEOUT_MS ?? 8_000,
+);
 
 /** Risk score classification bands (inclusive). */
 export const RISK_BANDS = {
