@@ -106,6 +106,11 @@ export const VIRUSTOTAL_TIMEOUT_MS = Number(
   process.env.VIRUSTOTAL_TIMEOUT_MS ?? 8_000,
 );
 
+/** Default timeout for Google Web Risk API lookups (milliseconds). */
+export const GOOGLE_WEB_RISK_TIMEOUT_MS = Number(
+  process.env.GOOGLE_WEB_RISK_TIMEOUT_MS ?? 8_000,
+);
+
 /** Risk score classification bands (inclusive). */
 export const RISK_BANDS = {
   low: { min: 0, max: 24, label: "low-risk" as const },

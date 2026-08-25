@@ -8,6 +8,7 @@
 import { RISK_BANDS } from "@/config/security";
 import {
   computeThreatIntelligenceScore,
+  hasGoogleWebRiskThreatMatches,
   hasMaliciousThreatIntelligence,
   hasSuspiciousThreatIntelligence,
   isThreatIntelligenceUnavailable,
@@ -51,10 +52,15 @@ export function buildRecommendation(
   const warns = checks.filter((c) => c.status === "warn");
   const maliciousTi = hasMaliciousThreatIntelligence(threatIntelligence);
   const suspiciousTi = hasSuspiciousThreatIntelligence(threatIntelligence);
+  const googleThreats = hasGoogleWebRiskThreatMatches(threatIntelligence);
   const tiUnavailable = isThreatIntelligenceUnavailable(threatIntelligence);
 
   if (maliciousTi) {
     return "Multiple security vendors reported this URL as malicious in threat-intelligence databases. Do not open this link.";
+  }
+
+  if (googleThreats) {
+    return "Google Web Risk reported known threats for this URL. Do not open this link unless you can independently verify it through other means.";
   }
 
   if (suspiciousTi) {

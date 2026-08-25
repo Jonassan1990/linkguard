@@ -4,7 +4,7 @@
  * SECURITY BOUNDARY:
  * This route never fetches, opens, or resolves the submitted URL for retrieval.
  * Static analysis is string-level only. Threat intelligence queries official
- * provider APIs (VirusTotal) — never fetch(userProvidedUrl).
+ * provider APIs (VirusTotal, Google Web Risk) — never fetch(userProvidedUrl).
  */
 
 import { checkRateLimit } from "@/config/security";
